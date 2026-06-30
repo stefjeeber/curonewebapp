@@ -1,0 +1,251 @@
+{% extends "base.html" %}
+
+{% block title %}{{ quiz.title }} - Question {{ question_num }}{% endblock %}
+
+{% block content %}
+<div class="course-detail-container">
+    <div class="course-bg"></div>
+    
+    <div class="back-button-container">
+        <a href="{{ url_for('index') }}" class="back-button">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+            </svg>
+            Back to Courses
+        </a>
+    </div>
+    
+    <div class="quiz-container">
+        <div class="quiz-card">
+            <div class="quiz-header">
+                <h2 class="quiz-title">{{ quiz.title }}</h2>
+                <div class="quiz-progress">
+                    Question {{ question_num }} / {{ total_questions }}
+                </div>
+            </div>
+            
+            <div class="quiz-question-container">
+                <div class="question-content">
+                    <h3 class="question-text">{{ question.question }}</h3>
+                    
+                    <div class="answers-container" id="answersContainer">
+                        {% for option in question.options %}
+                        <label class="answer-option {% if user_answer and loop.index0 in (user_answer if user_answer is iterable and user_answer is not string else [user_answer]) %}selected{% endif %}" 
+                               data-index="{{ loop.index0 }}">
+                            <input type="{% if question.type == 'multiple' %}checkbox{% else %}radio{% endif %}" 
+                                   name="answer" 
+                                   value="{{ loop.index0 }}"
+                                   {% if user_answer and loop.index0 in (user_answer if user_answer is iterable and user_answer is not string else [user_answer]) %}checked{% endif %}>
+                            <span class="answer-text">{{ option }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                    
+                    <div id="answerFeedback" class="answer-feedback" style="display: none;">
+                        <div id="feedbackContent"></div>
+                    </div>
+                    
+                    <div class="quiz-navigation">
+                        <button class="quiz-next-button" id="nextButton" {% if not user_answer %}disabled{% endif %}>
+                            {% if question_num == total_questions %}
+                            Finish Quiz
+                            {% else %}
+                            Next Question
+                            {% endif %}
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="quizData" 
+         data-quiz-id="{{ quiz.id }}" 
+         data-question-id="{{ question.id }}"
+         data-question-num="{{ question_num }}"
+         data-total-questions="{{ total_questions }}"
+         style="display: none;"></div>
+    
+    <script type="application/json" id="quizDataJson">
+    {
+        "quiz_id": {{ quiz.id }},
+        "question_id": {{ question.id }},
+        "question_num": {{ question_num }},
+        "total_questions": {{ total_questions }}
+    }
+    </script>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Parse quiz data from JSON
+    const quizDataJson = document.getElementById('quizDataJson');
+    let quizId, questionId, questionNum, totalQuestions;
+    
+    try {
+        const data = JSON.parse(quizDataJson.textContent);
+        quizId = parseInt(data.quiz_id);
+        questionId = parseInt(data.question_id);
+        questionNum = parseInt(data.question_num);
+        totalQuestions = parseInt(data.total_questions);
+    } catch (e) {
+        console.error('Error parsing quiz data:', e);
+        // Fallback to dataset method
+        const quizData = document.getElementById('quizData');
+        quizId = parseInt(quizData.dataset.quizId);
+        questionId = parseInt(quizData.dataset.questionId);
+        questionNum = parseInt(quizData.dataset.questionNum);
+        totalQuestions = parseInt(quizData.dataset.totalQuestions);
+    }
+    
+    const answersContainer = document.getElementById('answersContainer');
+    const nextButton = document.getElementById('nextButton');
+    const feedbackDiv = document.getElementById('answerFeedback');
+    const feedbackContent = document.getElementById('feedbackContent');
+    const answerOptions = document.querySelectorAll('.answer-option');
+    
+    let answered = false;
+    let userAnswer = null;
+    
+    // Handle answer selection
+    answerOptions.forEach(option => {
+        const input = option.querySelector('input');
+        option.addEventListener('click', function() {
+            if (answered) return; // Don't allow changes after submission
+            
+            if (input.type === 'checkbox') {
+                input.checked = !input.checked;
+            } else {
+                // Radio button - uncheck all first
+                document.querySelectorAll('input[name="answer"]').forEach(radio => {
+                    radio.checked = false;
+                    radio.closest('.answer-option').classList.remove('selected');
+                });
+                input.checked = true;
+            }
+            
+            // Update visual selection
+            if (input.checked) {
+                option.classList.add('selected');
+            } else {
+                option.classList.remove('selected');
+            }
+            
+            // Enable next button if at least one answer is selected
+            const selectedAnswers = Array.from(document.querySelectorAll('input[name="answer"]:checked')).map(el => parseInt(el.value));
+            if (selectedAnswers.length > 0) {
+                nextButton.disabled = false;
+                userAnswer = selectedAnswers; // Always keep as array
+            } else {
+                nextButton.disabled = true;
+                userAnswer = null;
+            }
+        });
+    });
+    
+    // Handle next button click
+    nextButton.addEventListener('click', function() {
+        if (answered) {
+            // Move to next question
+            if (questionNum < totalQuestions) {
+                window.location.href = `/quiz/${quizId}?q=${questionNum + 1}`;
+            } else {
+                // Go to results
+                window.location.href = `/quiz/${quizId}/results`;
+            }
+            return;
+        }
+        
+        // Get selected answers
+        const selectedAnswers = Array.from(document.querySelectorAll('input[name="answer"]:checked')).map(el => parseInt(el.value));
+        if (selectedAnswers.length === 0) {
+            alert('Please select an answer');
+            return;
+        }
+        
+        // Always keep userAnswer as an array for consistent handling
+        userAnswer = selectedAnswers;
+        
+        // For single answer questions, send as single value; for multiple, send as array
+        // This matches what the backend expects
+        const answerToSend = selectedAnswers.length === 1 ? selectedAnswers[0] : selectedAnswers;
+        
+        // Submit answer
+        fetch(`/quiz/${quizId}/submit`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                question_id: parseInt(questionId),
+                answer: answerToSend
+            })
+        })
+        .then(response => {
+            if (!response.ok) {
+                return response.json().then(err => {
+                    throw new Error(err.error || `HTTP error! status: ${response.status}`);
+                });
+            }
+            return response.json();
+        })
+        .then(data => {
+            answered = true;
+            
+            // Ensure userAnswer is an array for comparison
+            const userAnswerArray = Array.isArray(userAnswer) ? userAnswer : [userAnswer];
+            
+            // Highlight answers
+            answerOptions.forEach((option, index) => {
+                const isCorrect = data.correct_answers.includes(index);
+                const isUserAnswer = userAnswerArray.includes(index);
+                
+                option.classList.remove('selected');
+                option.classList.add('answered');
+                
+                if (isCorrect) {
+                    option.classList.add('correct');
+                } else if (isUserAnswer && !isCorrect) {
+                    option.classList.add('incorrect');
+                }
+            });
+            
+            // Show feedback
+            const isCorrect = data.correct;
+            feedbackContent.innerHTML = `
+                <div class="feedback-message ${isCorrect ? 'correct' : 'incorrect'}">
+                    <strong>${isCorrect ? '✓ Correct!' : '✗ Incorrect'}</strong>
+                    <p>${data.explanation}</p>
+                </div>
+            `;
+            feedbackDiv.style.display = 'block';
+            
+            // Update button text
+            if (questionNum < totalQuestions) {
+                nextButton.textContent = 'Next Question';
+            } else {
+                nextButton.textContent = 'View Results';
+            }
+            
+            nextButton.disabled = false;
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Failed to submit answer: ' + error.message + '. Please try again.');
+        });
+    });
+    
+    // Initialize button state
+    const selectedAnswers = Array.from(document.querySelectorAll('input[name="answer"]:checked')).map(el => parseInt(el.value));
+    if (selectedAnswers.length > 0) {
+        nextButton.disabled = false;
+    }
+});
+</script>
+{% endblock %}
+

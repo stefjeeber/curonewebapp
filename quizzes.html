@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}Quizzes - CyberLearn{% endblock %}
+
+{% block content %}
+<section class="courses py-16">
+    <div class="container mx-auto px-4">
+        <h3 class="text-3xl font-bold text-center mb-12">Quizzes</h3>
+        
+        <div class="course-grid">
+            {% for quiz in quizzes %}
+            <article class="course-card quiz-card tile {% if quiz.completed %}course-completed{% endif %}" data-id="{{ quiz.id }}" data-type="quiz">
+                {% if quiz.completed and quiz.medal %}
+                <div class="medal-badge medal-{{ quiz.medal }}">
+                    {% if quiz.medal == 'gold' %}
+                    🥇
+                    {% elif quiz.medal == 'silver' %}
+                    🥈
+                    {% elif quiz.medal == 'bronze' %}
+                    🥉
+                    {% endif %}
+                </div>
+                {% endif %}
+                {% if quiz.completed %}
+                <div class="completion-badge">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                    </svg>
+                </div>
+                {% endif %}
+                <div class="card-content">
+                    <h4 class="course-title">{{ quiz.title }}</h4>
+                    {% if quiz.completed %}
+                    <p class="quiz-score">Score: {{ quiz.score }}/7</p>
+                    {% else %}
+                    <p class="course-description">Test your knowledge with 7 questions</p>
+                    {% endif %}
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+        
+        <!-- Pagination -->
+        {% if total_pages > 1 %}
+        <div class="pagination-container">
+            <div class="pagination">
+                {% if current_page > 1 %}
+                <a href="{{ url_for('quizzes', page=current_page - 1) }}" class="pagination-button pagination-prev">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                    </svg>
+                    Previous
+                </a>
+                {% else %}
+                <span class="pagination-button pagination-prev disabled">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                    </svg>
+                    Previous
+                </span>
+                {% endif %}
+                
+                <span class="pagination-info">
+                    Page {{ current_page }} of {{ total_pages }}
+                </span>
+                
+                {% if current_page < total_pages %}
+                <a href="{{ url_for('quizzes', page=current_page + 1) }}" class="pagination-button pagination-next">
+                    Next
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                    </svg>
+                </a>
+                {% else %}
+                <span class="pagination-button pagination-next disabled">
+                    Next
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                    </svg>
+                </span>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const quizCards = document.querySelectorAll('.quiz-card');
+    
+    quizCards.forEach(card => {
+        card.addEventListener('click', function() {
+            const quizId = this.getAttribute('data-id');
+            window.location.href = `/quiz/${quizId}?q=1`;
+        });
+    });
+});
+</script>
+{% endblock %}
+

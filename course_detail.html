@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+
+{% block title %}{{ course.title }} - CyberLearn{% endblock %}
+
+{% block content %}
+<div class="course-detail-container">
+    <!-- Background with subtle pattern -->
+    <div class="course-bg"></div>
+    
+    <!-- Back button -->
+    <div class="back-button-container">
+        <a href="{{ url_for('index') }}" class="back-button">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+            </svg>
+            Back to Courses
+        </a>
+    </div>
+    
+    <!-- Card stack container -->
+    <div class="card-stack-container">
+        <div class="card-stack">
+            <!-- Background cards for stack effect -->
+            <div class="card card-background-1"></div>
+            <div class="card card-background-2"></div>
+            
+            <!-- Main active card -->
+            <div class="card card-active" data-card-id="1">
+                <div class="card-header">
+                    <h2 class="card-title">{{ course.title }}</h2>
+                    <div class="card-progress">
+                        <span class="current-card">1</span> / <span class="total-cards">{{ course.cards|length }}</span>
+                    </div>
+                </div>
+                
+                <div class="card-content">
+                    <div class="lesson-content">
+                        <h3 class="lesson-title">{{ course.cards[0].title }}</h3>
+                        <p class="lesson-text">{{ course.cards[0].content }}</p>
+                    </div>
+                    <div class="done-button-container" id="doneButtonContainer" style="display: none;">
+                        <button class="done-button" id="doneButton">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                            </svg>
+                            Mark as Complete
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Navigation arrows -->
+        <div class="navigation-container">
+            <button class="nav-button nav-prev" id="prevCard" disabled>
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                </svg>
+            </button>
+            
+            <button class="nav-button nav-next" id="nextCard">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                </svg>
+            </button>
+        </div>
+    </div>
+    
+    <!-- Hidden data for JavaScript -->
+    <script type="application/json" id="course-data">
+        {
+            "courseId": {{ course.id }},
+            "cards": [
+                {% for card in course.cards %}
+                {
+                    "id": {{ card.id }},
+                    "title": "{{ card.title|replace('"', '\\"') }}",
+                    "content": "{{ card.content|replace('"', '\\"') }}"
+                }{% if not loop.last %},{% endif %}
+                {% endfor %}
+            ]
+        }
+    </script>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Course detail specific JavaScript
+document.addEventListener('DOMContentLoaded', function() {
+    const courseDataElement = document.getElementById('course-data');
+    if (!courseDataElement) {
+        console.error('Course data element not found');
+        return;
+    }
+    
+    let courseData;
+    try {
+        courseData = JSON.parse(courseDataElement.textContent);
+        console.log('Course data loaded:', courseData); // Debug log
+    } catch (error) {
+        console.error('Error parsing course data:', error);
+        return;
+    }
+    
+    let currentCardIndex = 0;
+    
+    const cardElement = document.querySelector('.card-active');
+    const prevButton = document.getElementById('prevCard');
+    const nextButton = document.getElementById('nextCard');
+    const currentCardSpan = document.querySelector('.current-card');
+    
+    function updateCard() {
+        console.log('Updating card to index:', currentCardIndex); // Debug log
+        const card = courseData.cards[currentCardIndex];
+        
+        if (!card) {
+            console.error('No card data found for index:', currentCardIndex);
+            return;
+        }
+        
+        // Update card content
+        cardElement.querySelector('.lesson-title').textContent = card.title;
+        cardElement.querySelector('.lesson-text').textContent = card.content;
+        
+        // Update progress
+        currentCardSpan.textContent = currentCardIndex + 1;
+        
+        // Update navigation buttons
+        prevButton.disabled = currentCardIndex === 0;
+        nextButton.disabled = currentCardIndex === courseData.cards.length - 1;
+        
+        // Show/hide Done button on last card
+        const doneButtonContainer = document.getElementById('doneButtonContainer');
+        if (currentCardIndex === courseData.cards.length - 1) {
+            doneButtonContainer.style.display = 'flex';
+        } else {
+            doneButtonContainer.style.display = 'none';
+        }
+        
+        // Add card flip animation
+        cardElement.style.transform = 'rotateY(90deg)';
+        setTimeout(() => {
+            cardElement.style.transform = 'rotateY(0deg)';
+        }, 150);
+        
+        console.log('Card updated successfully'); // Debug log
+    }
+    
+    // Handle Done button click
+    const doneButton = document.getElementById('doneButton');
+    doneButton.addEventListener('click', function() {
+        const courseId = courseData.courseId;
+        
+        fetch(`/complete-course/${courseId}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Show success message
+                doneButton.innerHTML = '<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg> Completed!';
+                doneButton.classList.add('completed');
+                doneButton.disabled = true;
+                
+                // Redirect to home page after a short delay
+                setTimeout(() => {
+                    window.location.href = '/';
+                }, 1500);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Failed to mark course as complete. Please try again.');
+        });
+    });
+    
+    nextButton.addEventListener('click', function() {
+        console.log('Next button clicked, current index:', currentCardIndex); // Debug log
+        if (currentCardIndex < courseData.cards.length - 1) {
+            currentCardIndex++;
+            console.log('Moving to card index:', currentCardIndex); // Debug log
+            updateCard();
+        } else {
+            console.log('Already at last card'); // Debug log
+        }
+    });
+    
+    prevButton.addEventListener('click', function() {
+        if (currentCardIndex > 0) {
+            currentCardIndex--;
+            updateCard();
+        }
+    });
+    
+    // Keyboard navigation
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'ArrowRight' && currentCardIndex < courseData.cards.length - 1) {
+            nextButton.click();
+        } else if (e.key === 'ArrowLeft' && currentCardIndex > 0) {
+            prevButton.click();
+        }
+    });
+    
+    // Show Done button if on last card initially
+    if (currentCardIndex === courseData.cards.length - 1) {
+        document.getElementById('doneButtonContainer').style.display = 'flex';
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}{{ quiz.title }} - Results{% endblock %}
+
+{% block content %}
+<div class="course-detail-container">
+    <div class="course-bg"></div>
+    
+    <div class="back-button-container">
+        <a href="{{ url_for('index') }}" class="back-button">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+            </svg>
+            Back to Courses
+        </a>
+    </div>
+    
+    <div class="quiz-container">
+        <div class="quiz-card">
+            <div class="quiz-header">
+                <h2 class="quiz-title">{{ quiz.title }}</h2>
+            </div>
+            
+            <div class="quiz-results-container">
+                <div class="results-summary">
+                    {% if medal %}
+                    <div class="medal-display medal-{{ medal }}">
+                        {% if medal == 'gold' %}
+                        <div class="medal-icon">🥇</div>
+                        <h3 class="medal-text">Gold Medal!</h3>
+                        {% elif medal == 'silver' %}
+                        <div class="medal-icon">🥈</div>
+                        <h3 class="medal-text">Silver Medal!</h3>
+                        {% elif medal == 'bronze' %}
+                        <div class="medal-icon">🥉</div>
+                        <h3 class="medal-text">Bronze Medal!</h3>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                    
+                    <div class="score-display {% if passed %}passed{% else %}failed{% endif %}">
+                        <h2 class="score-text">{{ score }} / {{ total }}</h2>
+                        <p class="score-message">
+                            {% if passed %}
+                            Congratulations! You passed the quiz!
+                            {% else %}
+                            You need at least 5 correct answers to pass. Try again!
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+                
+                <div class="results-details">
+                    <h3 class="results-title">Question Review</h3>
+                    {% for result in results %}
+                    <div class="question-result {% if result.correct %}result-correct{% else %}result-incorrect{% endif %}">
+                        <div class="question-result-header">
+                            <span class="question-number">Question {{ loop.index }}</span>
+                            {% if result.correct %}
+                            <span class="result-badge correct">✓ Correct</span>
+                            {% else %}
+                            <span class="result-badge incorrect">✗ Incorrect</span>
+                            {% endif %}
+                        </div>
+                        <p class="question-text">{{ result.question.question }}</p>
+                        <div class="answer-review">
+                            <p><strong>Correct Answer:</strong> 
+                                {% for correct_idx in result.question.correct %}
+                                    <span class="correct-answer">{{ result.question.options[correct_idx] }}</span>{% if not loop.last %}, {% endif %}
+                                {% endfor %}
+                            </p>
+                            {% if result.user_answer is not none %}
+                            <p><strong>Your Answer:</strong> 
+                                {% if result.user_answer is iterable and result.user_answer is not string %}
+                                    {% for user_idx in result.user_answer %}
+                                        <span class="{% if user_idx in result.question.correct %}correct-answer{% else %}incorrect-answer{% endif %}">{{ result.question.options[user_idx] }}</span>{% if not loop.last %}, {% endif %}
+                                    {% endfor %}
+                                {% else %}
+                                    <span class="{% if result.user_answer in result.question.correct %}correct-answer{% else %}incorrect-answer{% endif %}">{{ result.question.options[result.user_answer] }}</span>
+                                {% endif %}
+                            </p>
+                            {% else %}
+                            <p><strong>Your Answer:</strong> <em>No answer provided</em></p>
+                            {% endif %}
+                            {% if result.question.explanation %}
+                            <p class="explanation"><strong>Explanation:</strong> {{ result.question.explanation }}</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                
+                <div class="results-actions">
+                    <a href="{{ url_for('quiz_detail', quiz_id=quiz.id, q=1) }}" class="retake-button">Retake Quiz</a>
+                    <a href="{{ url_for('index') }}" class="home-button">Back to Home</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

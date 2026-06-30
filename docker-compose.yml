@@ -1,0 +1,13 @@
+services:
+  flask-web:
+    build: .
+    restart: unless-stopped
+    volumes:
+      - ./instance:/app/instance  # Keeps your SQLite data safe permanently
+    networks:
+      - shared_lan
+
+networks:
+  shared_lan:
+    external: true
+    name: web_network

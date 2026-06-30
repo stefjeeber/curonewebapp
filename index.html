@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="hero bg-gradient-to-br from-gray-900 via-blue-900 to-indigo-900 py-16">
+    <div class="container mx-auto px-4 text-center">
+        <h2 class="text-4xl md:text-6xl font-bold mb-6 bg-gradient-to-r from-blue-400 to-indigo-400 bg-clip-text text-transparent">
+            Master Cybersecurity
+        </h2>
+        <p class="text-xl text-gray-300 mb-8 max-w-2xl mx-auto">
+            Professional training courses designed to advance your cybersecurity career. 
+            Learn from industry experts and gain hands-on experience.
+        </p>
+        <div class="completion-stats">
+            <div class="stats-card">
+                <div class="stats-number">{{ total_courses_completed }}</div>
+                <div class="stats-label">Courses Completed</div>
+                <div class="stats-total">out of {{ total_courses }}</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="courses py-16">
+    <div class="container mx-auto px-4">
+        <h3 class="text-3xl font-bold text-center mb-12">Featured Courses</h3>
+        
+        <div class="course-grid">
+            {% for course in courses %}
+            <article class="course-card {% if course.completed %}course-completed{% endif %}" data-id="{{ course.id }}">
+                {% if course.completed %}
+                <div class="completion-badge">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                    </svg>
+                </div>
+                {% endif %}
+                <div class="card-content">
+                    <h4 class="course-title">{{ course.title }}</h4>
+                    <p class="course-description">{{ course.description }}</p>
+                    {% if course.id >= 11 %}
+                    <div class="course-type-badge video-badge">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+                        </svg>
+                        Video Course
+                    </div>
+                    {% endif %}
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+        
+        <!-- Pagination -->
+        {% if total_pages > 1 %}
+        <div class="pagination-container">
+            <div class="pagination">
+                {% if current_page > 1 %}
+                <a href="{{ url_for('index', page=current_page - 1) }}" class="pagination-button pagination-prev">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                    </svg>
+                    Previous
+                </a>
+                {% else %}
+                <span class="pagination-button pagination-prev disabled">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                    </svg>
+                    Previous
+                </span>
+                {% endif %}
+                
+                <span class="pagination-info">
+                    Page {{ current_page }} of {{ total_pages }}
+                </span>
+                
+                {% if current_page < total_pages %}
+                <a href="{{ url_for('index', page=current_page + 1) }}" class="pagination-button pagination-next">
+                    Next
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                    </svg>
+                </a>
+                {% else %}
+                <span class="pagination-button pagination-next disabled">
+                    Next
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                    </svg>
+                </span>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+{% if quizzes %}
+<section class="courses py-16">
+    <div class="container mx-auto px-4">
+        <h3 class="text-3xl font-bold text-center mb-12">Quizzes</h3>
+        
+        <div class="course-grid">
+            {% for quiz in quizzes %}
+            <article class="course-card quiz-card tile {% if quiz.completed %}course-completed{% endif %}" data-id="{{ quiz.id }}" data-type="quiz">
+                {% if quiz.completed and quiz.medal %}
+                <div class="medal-badge medal-{{ quiz.medal }}">
+                    {% if quiz.medal == 'gold' %}
+                    🥇
+                    {% elif quiz.medal == 'silver' %}
+                    🥈
+                    {% elif quiz.medal == 'bronze' %}
+                    🥉
+                    {% endif %}
+                </div>
+                {% endif %}
+                {% if quiz.completed %}
+                <div class="completion-badge">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                    </svg>
+                </div>
+                {% endif %}
+                <div class="card-content">
+                    <h4 class="course-title">{{ quiz.title }}</h4>
+                    {% if quiz.completed %}
+                    <p class="quiz-score">Score: {{ quiz.score }}/7</p>
+                    {% else %}
+                    <p class="course-description">Test your knowledge with 7 questions</p>
+                    {% endif %}
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+{% endblock %}

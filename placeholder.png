@@ -1,0 +1,8 @@
+# This is a placeholder for the course images
+# Replace this file with actual course images (recommended size: 400x400px)
+# The images will be automatically resized to square format by the CSS
+# 
+# To add real images:
+# 1. Replace this file with actual PNG/JPG images
+# 2. Update the 'image' field in the courses list in app.py
+# 3. Ensure images are optimized for web (compressed, proper format)
